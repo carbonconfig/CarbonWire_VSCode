@@ -24,6 +24,8 @@ import save from "@vscode/codicons/src/icons/save.svg";
 import bookmark from "@vscode/codicons/src/icons/bookmark.svg";
 import refresh from "@vscode/codicons/src/icons/refresh.svg";
 import globe from "@vscode/codicons/src/icons/globe.svg";
+import fold from "@vscode/codicons/src/icons/fold.svg";
+import unfold from "@vscode/codicons/src/icons/unfold.svg";
 
 /* VS Code's Codicons, inlined as SVG so webviews load no font. */
 const ICONS: Record<string, string> = {
@@ -53,6 +55,8 @@ const ICONS: Record<string, string> = {
 	bookmark,
 	"refresh-cw": refresh,
 	globe,
+	"fold-vertical": fold,
+	"unfold-vertical": unfold,
 };
 
 export function iconSvg(name: string): string {

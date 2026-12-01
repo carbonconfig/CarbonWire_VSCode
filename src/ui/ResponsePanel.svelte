@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick, untrack } from "svelte";
 	import type { ResponseView } from "./request-tab";
+	import { foldLanguageFor } from "../core/fold";
 	import { findHeader } from "../core/headers";
 	import type { SendResult } from "../core/sender";
 	import type { SendProgress } from "../core/transport/types";
@@ -63,6 +64,7 @@
 	let view = $state<ResponseView["view"]>(start?.view ?? "text");
 	let pretty = $state(start?.pretty ?? true);
 	let viewer = $state<ReturnType<typeof CodeEditor>>();
+	let folded = $state(false);
 	let formatted = $state.raw<{ source: string; pretty: string | undefined }>();
 
 	/** Opens find in the response body; returns false when there is no text response to search. */
@@ -301,6 +303,7 @@
 							<button class="clickable-icon" class:is-active={pretty} aria-label={pretty ? "Show raw body" : "Pretty-print body"} aria-pressed={pretty} onclick={() => (pretty = !pretty)} use:icon={"wand"}></button>
 						{/if}
 						<button class="clickable-icon" class:is-active={wrap} aria-label={wrap ? "Don't wrap long lines" : "Wrap long lines"} aria-pressed={wrap} onclick={() => onWrapChange(!wrap)} use:icon={"text-wrap"}></button>
+						<button class="clickable-icon" aria-label={folded ? "Unfold all" : "Fold all"} onclick={() => (folded ? viewer?.unfoldAll() : viewer?.foldAll())} use:icon={folded ? "unfold-vertical" : "fold-vertical"}></button>
 						<button class="clickable-icon" aria-label="Find in response" onclick={() => viewer?.openSearch()} use:icon={"search"}></button>
 					{/if}
 					<button class="clickable-icon" aria-label="Copy body" onclick={() => uiHost().copy(shownText)} use:icon={"copy"}></button>
@@ -364,7 +367,7 @@
 							</div>
 						{:else}
 							<div class="carbonwire-editor-host">
-								<CodeEditor bind:this={viewer} value={shownText} language={highlightJson ? "json" : "text"} readOnly {wrap} />
+								<CodeEditor bind:this={viewer} value={shownText} language={highlightJson ? "json" : foldLanguageFor(contentType, shownText)} readOnly {wrap} onfoldchange={(f) => (folded = f)} />
 							</div>
 						{/if}
 					{/if}

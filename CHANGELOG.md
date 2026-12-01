@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0
+
+- Fold the response and the request body from the gutter: JSON, XML, HTML, JavaScript, GraphQL, YAML and the rest fold by their brackets, tags or indentation. **Fold all** and **Unfold all** are on the body and response toolbars, and `Ctrl+Alt+[` and `Ctrl+Alt+]` do the same. Fold all folds every level, so opening one shows its children folded.
+- Large bodies stay coloured, whole and smooth to scroll. JSON of any size is coloured; it used to stop at 10 MB. A line over 20,000 characters, such as a base64 image, shows its start and end, with the rest behind a button that opens it; such lines could leave part of the editor blank and made the scrollbar lag behind the pointer.
+- The body editor has the wrap button the response has, and either one wraps both.
+- The response sits beside the request in a wide tab and below it in a narrow one, until you pick a side with the layout button. A layout saved before this release turns automatic once, keeping its sizes.
+- Collections start collapsed in the sidebar, which keeps what you open. A new collection shows open.
+
 ## 1.3.0
 
 - A request's new **Tests** tab checks the response without code, such as `res.status` equals 200, and takes values from it into variables, such as `$.token` after a login. Results show in the response's Tests tab. Variables are kept until restart, or written to the active environment, the collection, a folder or the request. Right-click a value in the JSON tree and choose **Save as variable…** to start one.

@@ -41,6 +41,7 @@ CarbonWire is free and open source, under the MIT license. Also [available for O
 - Start a request without saving it, then save it to a collection when you want to keep it
 
 **Responses**
+- The response sits beside the request in a wide tab and below it in a narrow one, until you pick a side with the layout button
 - Status, time and size at a glance, with live progress while connecting, waiting and downloading, and a button to cancel a slow request
 - Pretty-printed, searchable JSON with syntax colouring, and a JSON tree for large payloads: right-click a value to copy it or its path
 - Fold the response and the request body from the gutter: JSON, XML, HTML, JavaScript, GraphQL and the rest fold by their brackets, tags or indentation. **Fold all** folds every level, so opening one shows its children folded.
@@ -139,7 +140,7 @@ Commands in the Command Palette: **CarbonWire: Open collections**, **Go to reque
 | `carbonwire.exclude` | | Folders and files never searched for collections, as glob patterns such as `**/tests/fixtures`. Folders whose names start with a dot and those in `files.exclude` are skipped too, unless the collections or environments folder is inside one. |
 | `carbonwire.responseSizeLimit` | 20 | In megabytes. Larger bodies are cut short in memory; the full size is still shown. |
 | `carbonwire.historySize` | 100 | How many recent requests to keep. Set to 0 to turn history off. |
-| `carbonwire.wrapLongLines` | On | Wraps long lines in responses instead of scrolling sideways. Also on the response toolbar. |
+| `carbonwire.wrapLongLines` | On | Wraps long lines in request and response bodies instead of scrolling sideways. Also on the body and response toolbars, where either button turns both. |
 | `carbonwire.verifyTlsCertificates` | On | Turn off only for local servers with self-signed certificates. |
 | `carbonwire.proxy` | `auto` | How requests reach the server; see **Proxy**. |
 | `carbonwire.proxyUrl` | | For a custom proxy: `http://proxy:3128`, `https://proxy:443` or `socks5://user@proxy:1080`. |

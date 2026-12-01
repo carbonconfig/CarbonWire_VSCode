@@ -27,6 +27,7 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
 	panels = new Panels(context.extensionUri, app, log);
 	const ui = new UiActions(app, panels);
 	const sidebar = new SidebarProvider(context.extensionUri, app, panels, ui, log);
+	ui.revealCollection = (root) => void sidebar.reveal(root);
 	const importer = new Importer(app, panels, sidebar);
 	const consoleView = new ConsoleProvider(context.extensionUri, app, log);
 	context.subscriptions.push(

@@ -841,7 +841,7 @@
         "carbonwire.wrapLongLines": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "Wrap long lines in responses instead of scrolling sideways. Also on the response toolbar.",
+          "markdownDescription": "Wrap long lines in request and response bodies instead of scrolling sideways. Also on the body and response toolbars.",
           "order": 5
         },
         "carbonwire.verifyTlsCertificates": {

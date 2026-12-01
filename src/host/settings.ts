@@ -145,11 +145,16 @@ export class State {
 		return this.context.globalState.update("snippetLanguage", id);
 	}
 
+	/* Stored under a new name, so a layout saved before the split followed the width keeps its sizes but turns automatic. */
 	get requestLayout(): RequestLayout {
-		return this.context.globalState.get<RequestLayout>("requestLayout", { orientation: "vertical", ratio: 0.5 });
+		const saved = this.context.globalState.get<RequestLayout>("splitLayout");
+		if (saved) return saved;
+		const old = this.context.globalState.get<Partial<RequestLayout>>("requestLayout");
+		return { orientation: "auto", ratio: typeof old?.ratio === "number" ? old.ratio : 0.5 };
 	}
 
-	setRequestLayout(layout: RequestLayout): Thenable<void> {
-		return this.context.globalState.update("requestLayout", layout);
+	async setRequestLayout(layout: RequestLayout): Promise<void> {
+		await this.context.globalState.update("splitLayout", layout);
+		await this.context.globalState.update("requestLayout", undefined);
 	}
 }

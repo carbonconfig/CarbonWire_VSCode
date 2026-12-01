@@ -56,7 +56,8 @@
 	let search = $state<HTMLInputElement>();
 	let mode = $state<"collections" | "history">(kept?.mode ?? "collections");
 	let history = $state.raw<readonly HistoryEntry[] | undefined>();
-	const expanded = new SvelteSet<string>(kept?.expanded ?? first.collections.map((c) => `collection:${c.root}`));
+	// Everything starts collapsed; the webview keeps what was opened since.
+	const expanded = new SvelteSet<string>(kept?.expanded ?? []);
 
 	const visible = $derived(filterCollections(current.collections, query));
 	const active = $derived(current.environments.some((e) => e.name === activeName) ? activeName : "");

@@ -24,12 +24,16 @@ export class UiActions {
 		private readonly panels: Panels,
 	) {}
 
+	/** Set once the sidebar exists, so a new collection shows open. */
+	revealCollection: (root: string) => void = () => {};
+
 	async newCollection(): Promise<void> {
 		if (!this.requireWorkspace()) return;
 		const name = await promptText("New collection", "", "My API", "Create");
 		if (!name) return;
 		const root = await this.app.store.createCollection(this.app.collectionsFolder(), name);
 		this.app.index.created(joinPath(root, COLLECTION_FILE));
+		this.revealCollection(root);
 		vscode.window.setStatusBarMessage(`Created collection "${name}" in ${root}`, 4000);
 	}
 

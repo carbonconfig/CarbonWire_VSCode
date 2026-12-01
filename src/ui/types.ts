@@ -1,6 +1,6 @@
 export interface RequestLayout {
-	/** "vertical": request on the left, response on the right. */
-	orientation: "vertical" | "horizontal";
+	/** "vertical": request on the left, response on the right. "auto" until the user picks: by the tab's width. */
+	orientation: "auto" | "vertical" | "horizontal";
 	/** Share of the space given to the request panel, from 0 to 1. */
 	ratio: number;
 }

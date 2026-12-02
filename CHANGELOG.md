@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.0
+
+- The sidebar follows the request you're on: switching tabs opens its collection and folders, scrolls to it and highlights it.
+- Find requests by URL, such as `/users/` or `{{base}}/orders`, in the sidebar's filter and in **CarbonWire: Go to request**, which shows the URL too.
+- `{{variables}}` have a light background in the URL, the fields and the body, so they stand out from a JSON body's colours.
+- Copied curl commands have `--location` and `--max-redirs` only when the request, a folder or the collection sets them; every one had `--max-redirs 5`. Without a limit, a request now stops after 50 redirects, as curl does, instead of 5. Pasting a curl command keeps its redirect options.
+- Fixed: saving a response's value as a variable of a folder that had no settings yet stopped the folder's requests from using the collection's auth. If this happened to a folder, open its settings and set its auth to Inherit.
+- Fixed: the response was blank when a request that returns a PDF was sent again. PDFs also show on the oldest supported VS Code, 1.105, where they never did.
+- Fixed: the URL field you're typing in could cut off a long URL when the tab was resized.
+
 ## 1.4.0
 
 - Fold the response and the request body from the gutter: JSON, XML, HTML, JavaScript, GraphQL, YAML and the rest fold by their brackets, tags or indentation. **Fold all** and **Unfold all** are on the body and response toolbars, and `Ctrl+Alt+[` and `Ctrl+Alt+]` do the same. Fold all folds every level, so opening one shows its children folded.

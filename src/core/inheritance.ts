@@ -45,7 +45,8 @@ export interface EffectiveSettings {
 	encodeUrl: boolean;
 	/** Milliseconds; 0 disables the timeout. */
 	timeout: number;
-	followRedirects: boolean;
+	/** Undefined when no level sets it; redirects are followed then. */
+	followRedirects: boolean | undefined;
 	forwardAuthorizationHeader: boolean;
 	/** Undefined when no level sets it. */
 	maxRedirects: number | undefined;
@@ -66,7 +67,7 @@ export interface EffectiveSettings {
 export const DEFAULT_SETTINGS: EffectiveSettings = {
 	encodeUrl: true,
 	timeout: 0,
-	followRedirects: true,
+	followRedirects: undefined,
 	forwardAuthorizationHeader: false,
 	maxRedirects: undefined,
 	omitHeaders: [],

@@ -297,3 +297,10 @@ body.vscode-high-contrast {
 		outline: 1px dashed var(--vscode-contrastActiveBorder);
 	}
 }
+
+/* Outside the layer, to win over the views' tinted pills. */
+body:is(.vscode-high-contrast, .vscode-high-contrast-light) :is(.carbonwire-url-mirror mark, .carbonwire-var-mirror mark, .carbonwire-var) {
+	background: none;
+	outline: 1px solid currentColor;
+	outline-offset: -1px;
+}

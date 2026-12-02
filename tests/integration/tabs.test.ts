@@ -310,6 +310,17 @@ describe("Request and settings tabs", () => {
 		await eventually(() => api.app.environments().length === before.length, "they're gone again");
 	});
 
+	it("keeps a folder inheriting its auth when a response's variable gives it a file", async () => {
+		const root = join(vscode.workspace.workspaceFolders![0]!.uri.fsPath, ROOT);
+		await mkdir(join(root, "Bare"), { recursive: true });
+		const file = `${ROOT}/Bare/r.yml`;
+		await writeFile(join(root, "Bare/r.yml"), `info:\n  name: r\nhttp:\n  method: GET\n  url: ${url}\n  auth: inherit\n`);
+		await eventually(() => api.app.collectionFor(file) !== undefined, "the request is indexed");
+		await api.app.setVariable(file, "folder", "taken", "1");
+		const folder = await api.app.store.loadDocument<{ request?: { auth?: unknown; variables?: unknown } }>(`${ROOT}/Bare/folder.yml`);
+		assert.deepEqual(folder.request, { auth: "inherit", variables: [{ name: "taken", value: "1" }] });
+	});
+
 	it("goes to a request picked by name", async () => {
 		const [first] = listRequests(await api.app.collections());
 		assert.ok(first);

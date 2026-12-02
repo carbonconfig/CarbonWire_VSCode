@@ -503,7 +503,7 @@ export class CarbonWire implements vscode.Disposable {
 			if (existing && "secret" in existing && existing.secret) await this.secrets.set(file, name, value);
 			else await this.store.saveEdited(file, { ...environment, variables: upsertVariable(environment.variables ?? [], name, value) });
 		} else {
-			const doc = exists ? await this.store.loadDocument<OpenCollection | Folder>(file) : ({ info: { name: basename(dirname(file)), type: "folder" } } as Folder);
+			const doc = exists ? await this.store.loadDocument<OpenCollection | Folder>(file) : ({ info: { name: basename(dirname(file)), type: "folder" }, request: { auth: "inherit" } } as Folder);
 			const defaults = doc.request ?? {};
 			await this.store.saveEdited(file, { ...doc, request: { ...defaults, variables: upsertVariable(defaults.variables ?? [], name, value) } });
 			if (!exists) this.index.created(file);

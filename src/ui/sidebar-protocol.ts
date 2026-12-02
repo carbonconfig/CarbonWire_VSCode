@@ -57,4 +57,6 @@ export type SidebarView = {
 	collapseAll(): void;
 	/** Clears the filter and expands a collection, e.g. one just imported. */
 	reveal(root: string): void;
+	/** The highlighted request's path, if its row is in view; for tests. */
+	testActiveRow(): string | undefined;
 };

@@ -30,6 +30,12 @@ const rpc = new Rpc<SidebarView, SidebarHost>((message) => vscode.postMessage(me
 	setHistory: (entries) => view.sidebar?.setHistory(entries),
 	collapseAll: () => view.sidebar?.collapseAll(),
 	reveal: (root) => view.sidebar?.reveal(root),
+	testActiveRow: () => {
+		const row = document.querySelector<HTMLElement>(".carbonwire-tree .is-active");
+		const list = row?.closest(".carbonwire-section-body")?.getBoundingClientRect();
+		const at = row?.getBoundingClientRect();
+		return row && at && list && at.height > 0 && at.top >= list.top && at.bottom <= list.bottom ? row.title : undefined;
+	},
 });
 window.addEventListener("message", (e: MessageEvent) => void rpc.receive(e.data));
 reportProblems((message) => rpc.notify("problem", message));

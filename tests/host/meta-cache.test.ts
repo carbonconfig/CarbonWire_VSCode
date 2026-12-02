@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -27,10 +27,16 @@ describe("MetaCacheFile", () => {
 		const state = memento({ metaCache: { "a.yml": entry } });
 		const file = join(root, "moved", "meta-cache.json");
 		const cache = new MetaCacheFile(file, state);
-		expect(await cache.load()).toEqual({ "a.yml": entry });
+		expect(await cache.load()).toEqual({ "a.yml": [0, 0, { method: "GET", seq: 3 }, 4] });
 		expect(state.values).toEqual({});
 		await cache.save({ "b.yml": entry });
-		expect(JSON.parse(await readFile(file, "utf8"))).toEqual({ "b.yml": entry });
+		expect(JSON.parse(await readFile(file, "utf8"))).toEqual({ version: 2, files: { "b.yml": entry } });
+	});
+
+	it("has files cached by an older version read again, without the URL", async () => {
+		const file = join(root, "old.json");
+		await writeFile(file, JSON.stringify({ "a.yml": entry }));
+		expect(await new MetaCacheFile(file, memento()).load()).toEqual({ "a.yml": [0, 0, { method: "GET", seq: 3 }, 4] });
 	});
 
 	it("loads what was saved just before, without waiting", async () => {

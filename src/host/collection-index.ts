@@ -28,7 +28,7 @@ export interface IndexOptions {
 }
 
 /**
- * The collection trees, built from YAML paths, and each file's method, order and colour. That metadata
+ * The collection trees, built from YAML paths, and each file's method, URL, order and colour. That metadata
  * is cached, shown straight away, then checked against each file's time and size in the background.
  */
 export class CollectionIndex {
@@ -244,7 +244,7 @@ export class CollectionIndex {
 		})().finally(() => (this.metaLoading = undefined));
 	}
 
-	/** Returns whether the file's method, order or colour changed. */
+	/** Returns whether the file's method, URL, order or colour changed. */
 	private async readMeta(path: string): Promise<boolean> {
 		const stat = await this.source.stat(path);
 		const prev = this.meta.get(path);
@@ -261,6 +261,6 @@ export class CollectionIndex {
 		const next = extractMeta(await this.source.read(path));
 		this.meta.set(path, [stat.mtime, stat.size, next, stat.ctime]);
 		this.saveCache();
-		return prev?.[2].method !== next.method || prev?.[2].seq !== next.seq || prev?.[2].color !== next.color;
+		return prev?.[2].method !== next.method || prev?.[2].url !== next.url || prev?.[2].seq !== next.seq || prev?.[2].color !== next.color;
 	}
 }

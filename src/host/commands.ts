@@ -65,9 +65,9 @@ export function registerCommands(app: CarbonWire, panels: Panels, ui: UiActions,
 			}
 			const items = requests.map((r) => {
 				const method = app.index.metaFor(r.path)?.method?.toUpperCase() ?? "GET";
-				return { label: r.name, description: `${method}  ${[r.collection, ...r.folders].join(" / ")}`, path: r.path };
+				return { label: r.name, description: `${method}  ${[r.collection, ...r.folders].join(" / ")}`, detail: r.url, path: r.path };
 			});
-			const picked = await vscode.window.showQuickPick(items, { title: "Go to request", placeHolder: "Search requests in every collection by name, collection or folder", matchOnDescription: true });
+			const picked = await vscode.window.showQuickPick(items, { title: "Go to request", placeHolder: "Search requests in every collection by name, URL, collection or folder", matchOnDescription: true, matchOnDetail: true });
 			if (picked) panels.openRequest(picked.path);
 		}),
 		command("carbonwire.sendRequest", () => panels.activeRequest()?.send()),

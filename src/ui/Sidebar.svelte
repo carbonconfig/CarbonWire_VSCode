@@ -2,7 +2,7 @@
 	import { untrack } from "svelte";
 	import { SvelteSet } from "svelte/reactivity";
 	import type { HistoryEntry } from "../core/history";
-	import { filterCollections } from "../core/storage/tree";
+	import { filterCollections, rowsAbove } from "../core/storage/tree";
 	import { icon } from "./actions";
 	import CollectionsTree from "./CollectionsTree.svelte";
 	import type { TreeDrop } from "./drag";
@@ -54,10 +54,15 @@
 	let activePath = $state<string | undefined>(first.activePath);
 	let query = $state("");
 	let search = $state<HTMLInputElement>();
+	let body = $state<HTMLDivElement>();
 	let mode = $state<"collections" | "history">(kept?.mode ?? "collections");
 	let history = $state.raw<readonly HistoryEntry[] | undefined>();
 	// Everything starts collapsed; the webview keeps what was opened since.
 	const expanded = new SvelteSet<string>(kept?.expanded ?? []);
+
+	let activeUnlisted = false;
+	/* Goes up each time the active request's row is opened to, so the list scrolls to it. */
+	let shownActive = $state(0);
 
 	const visible = $derived(filterCollections(current.collections, query));
 	const active = $derived(current.environments.some((e) => e.name === activeName) ? activeName : "");
@@ -68,13 +73,39 @@
 		if (mode === "history" && history === undefined) untrack(onShowHistory);
 	});
 
+	/** Opens the collection and folders the active request is in. Waits for a new one to be listed. */
+	function showActive() {
+		const rows = activePath === undefined ? [] : rowsAbove(current.collections, activePath);
+		activeUnlisted = rows === undefined;
+		if (!rows?.length) return;
+		for (const row of rows) expanded.add(row);
+		shownActive++;
+	}
+
+	/* Scrolls to the active request, once the list is on screen. */
+	$effect(() => {
+		if (shownActive === 0 || mode !== "collections" || query.trim() !== "" || !body) return;
+		const list = body;
+		const observer = new IntersectionObserver((entries) => {
+			if (!entries.some((e) => e.isIntersecting)) return;
+			observer.disconnect();
+			const row = list.querySelector(".carbonwire-tree .is-active")?.getBoundingClientRect();
+			const view = list.getBoundingClientRect();
+			if (row && (row.top < view.top || row.bottom > view.bottom)) list.scrollTop += (row.top + row.bottom - view.top - view.bottom) / 2;
+		});
+		observer.observe(list);
+		return () => observer.disconnect();
+	});
+
 	export function update(next: SidebarState) {
 		current = next;
 		activeName = next.activeEnvironment;
+		if (activeUnlisted) showActive();
 	}
 
 	export function setActive(path: string | undefined) {
 		activePath = path;
+		showActive();
 	}
 
 	export function environmentChanged(name: string) {
@@ -96,6 +127,7 @@
 	}
 
 	if (first.reveal !== undefined) reveal(first.reveal);
+	else showActive();
 </script>
 
 {#if !current.hasWorkspace}
@@ -140,7 +172,7 @@
 					<button class="clickable-icon" aria-label="Clear history" title="Clear history" disabled={!history?.length} onclick={onClearHistory} use:icon={"trash"}></button>
 				{/if}
 			</header>
-			<div class="carbonwire-section-body">
+			<div class="carbonwire-section-body" bind:this={body}>
 				{#if mode === "history"}
 					<HistoryPanel entries={history} {query} onOpen={onOpenHistory} />
 				{:else}

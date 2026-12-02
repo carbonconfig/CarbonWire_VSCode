@@ -72,6 +72,11 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
 		this.rpc?.notify("setActive", path);
 	}
 
+	/** The highlighted request's path, if its row is on screen; for tests. */
+	activeRow(): Promise<string | undefined> | undefined {
+		return this.rpc?.call("testActiveRow");
+	}
+
 	dispose(): void {
 		for (const s of this.subscriptions) s.dispose();
 		this.rpc?.dispose();
@@ -100,7 +105,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
 				this.loads++;
 				const reveal = this.pendingReveal;
 				this.pendingReveal = undefined;
-				return { ...this.currentState(), reveal };
+				return { ...this.currentState(), activePath: panels.highlighted(), reveal };
 			},
 			open: (path) => panels.openRequest(path),
 			newCollection: () => void ui.newCollection(),

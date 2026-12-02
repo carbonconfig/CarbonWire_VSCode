@@ -255,6 +255,61 @@ describe("Request and settings tabs", () => {
 		await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
 	});
 
+	it("opens the sidebar to the focused request, however much is collapsed", async () => {
+		const root = join(vscode.workspace.workspaceFolders![0]!.uri.fsPath, ROOT);
+		await mkdir(join(root, "Deep/Deeper"), { recursive: true });
+		const write = (name: string) => writeFile(join(root, name), `info:\n  name: ${name}\nhttp:\n  method: GET\n  url: ${url}\n`);
+		for (let i = 0; i < 80; i++) await write(`Deep/filler ${String(i).padStart(2, "0")}.yml`);
+		await write("Deep/Deeper/nested.yml");
+		await write("last.yml");
+		const nested = `${ROOT}/Deep/Deeper/nested.yml`;
+		const last = `${ROOT}/last.yml`;
+		const row = (path: string) => async () => (await api.sidebar.activeRow()) === path;
+		await eventually(() => api.app.collectionFor(last) !== undefined, "the requests are indexed");
+		await vscode.commands.executeCommand("carbonwire.sidebar.focus");
+		await eventually(() => api.sidebar.loads > 0, "the sidebar has loaded");
+		api.sidebar.collapseAll();
+
+		api.panels.openRequest(nested);
+		await eventually(row(nested), "a new tab's request is shown");
+		api.panels.openRequest(last);
+		await eventually(row(last), "one further down is scrolled to");
+		api.sidebar.collapseAll();
+		tabFor(nested)!.reveal();
+		await eventually(row(nested), "switching back opens what was collapsed");
+
+		api.sidebar.collapseAll();
+		await vscode.commands.executeCommand("workbench.view.explorer");
+		const loads = api.sidebar.loads;
+		tabFor(last)!.reveal();
+		await vscode.commands.executeCommand("carbonwire.sidebar.focus");
+		await eventually(() => api.sidebar.loads > loads, "the sidebar has loaded again");
+		await eventually(row(last), "the sidebar opens at the request focused meanwhile");
+
+		const renamed = (await api.app.actions.renameRequest(last, "renamed"))!;
+		await eventually(row(renamed), "a rename keeps it highlighted");
+		assert.deepEqual(api.sidebar.problems, []);
+		for (const path of [nested, renamed]) tabFor(path)!.panel.dispose();
+	});
+
+	it("keeps environments in the order they're dragged to, with new ones last", async () => {
+		const dir = api.app.environmentsFolder();
+		const before = api.app.environments();
+		for (const name of ["order a", "order b", "order c"]) await api.app.store.createEnvironmentIn(dir, name, { name, variables: [] });
+		const path = (name: string) => `${dir}/${name}.yml`;
+		const order = () => api.app.environments().filter((p) => p.includes("/order ")).map((p) => p.slice(dir.length + 7, -4)).join("");
+		await eventually(() => order() === "abc", "the environments are listed");
+		await api.app.moveEnvironment(path("order c"), path("order a"), "before");
+		assert.equal(order(), "cab");
+		await api.app.setSortOrder("name-desc");
+		assert.equal(order(), "cab", "sorting collections leaves environments alone");
+		await api.app.setSortOrder("manual");
+		await api.app.store.createEnvironmentIn(dir, "order 1", { name: "order 1", variables: [] });
+		await eventually(() => order() === "cab1", "a new one comes last");
+		for (const name of ["order a", "order b", "order c", "order 1"]) await vscode.workspace.fs.delete(vscode.Uri.joinPath(vscode.workspace.workspaceFolders![0]!.uri, path(name)));
+		await eventually(() => api.app.environments().length === before.length, "they're gone again");
+	});
+
 	it("goes to a request picked by name", async () => {
 		const [first] = listRequests(await api.app.collections());
 		assert.ok(first);

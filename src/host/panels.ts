@@ -171,6 +171,11 @@ export class Panels implements vscode.Disposable {
 		return this.active?.panel.active ? this.active : [...this.requests].find((t) => t.panel.active);
 	}
 
+	/** The file of the request tab last focused, which the sidebar highlights. */
+	highlighted(): string | undefined {
+		return (this.active ?? this.activeRequest())?.file;
+	}
+
 	setActive(tab: RequestTab): void {
 		this.active = tab;
 		this.activeChanged.fire(tab.file);

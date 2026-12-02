@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from "svelte";
-	import { uiHost, type PdfDocument, type PdfPage } from "./host";
+	import type { PDFDocumentLoadingTask, PDFPageProxy } from "pdfjs-dist";
+	import { uiHost } from "./host";
 
 	let { data }: { data: Uint8Array } = $props();
 
@@ -13,7 +14,7 @@
 
 	onMount(() => {
 		let cancelled = false;
-		let doc: PdfDocument | undefined;
+		let task: PDFDocumentLoadingTask | undefined;
 		const observer = new IntersectionObserver((entries) => {
 			for (const entry of entries) {
 				const canvas = entry.target as HTMLCanvasElement;
@@ -22,7 +23,7 @@
 			}
 		}, { root: scroller, rootMargin: "100% 0px" });
 
-		const pages = new Map<HTMLCanvasElement, PdfPage>();
+		const pages = new Map<HTMLCanvasElement, PDFPageProxy>();
 		const drawing = new WeakMap<HTMLCanvasElement, { cancel(): void }>();
 
 		/** Pages are drawn when they scroll near the view, at the panel's width and the screen's pixel density. */
@@ -35,11 +36,9 @@
 			const viewport = page.getViewport({ scale: (canvas.clientWidth / base.width) * ratio });
 			canvas.width = viewport.width;
 			canvas.height = viewport.height;
-			const context = canvas.getContext("2d");
-			if (!context) return;
-			const task = page.render({ canvasContext: context, viewport });
-			drawing.set(canvas, task);
-			await task.promise.catch(() => undefined);
+			const render = page.render({ canvas, viewport });
+			drawing.set(canvas, render);
+			await render.promise.catch(() => undefined);
 		}
 
 		/** Pages far from view give their pixels back, so long documents don't hold every page in memory. */
@@ -54,8 +53,10 @@
 		void (async () => {
 			try {
 				const pdfjs = await uiHost().loadPdfJs();
+				if (cancelled) return;
 				// PDF.js takes ownership of the buffer, so it gets a copy.
-				doc = await pdfjs.getDocument({ data: data.slice(), isEvalSupported: false }).promise;
+				task = pdfjs.getDocument({ data: data.slice() });
+				const doc = await task.promise;
 				if (cancelled) return;
 				pageCount = doc.numPages;
 				for (let n = 1; n <= Math.min(doc.numPages, MAX_PAGES) && !cancelled; n++) {
@@ -69,14 +70,14 @@
 					observer.observe(canvas);
 				}
 			} catch (e) {
-				error = `Couldn't show this PDF: ${e instanceof Error ? e.message : String(e)}`;
+				if (!cancelled) error = `Couldn't show this PDF: ${e instanceof Error ? e.message : String(e)}`;
 			}
 		})();
 
 		return () => {
 			cancelled = true;
 			observer.disconnect();
-			void doc?.destroy();
+			void task?.destroy();
 		};
 	});
 </script>

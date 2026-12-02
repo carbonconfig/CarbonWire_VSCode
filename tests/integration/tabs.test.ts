@@ -15,6 +15,18 @@ const BODY = JSON.stringify({ items: Array.from({ length: 200 }, (_, i) => ({ id
 /* Small bodies come back in a slice of Node's shared buffer pool, which must not leak into the tab. */
 const SMALL = JSON.stringify({ ok: true, note: "small" });
 
+function pdf(pages: number): string {
+	const kids = Array.from({ length: pages }, (_, i) => `${i + 3} 0 R`).join(" ");
+	const objects = ["<</Type/Catalog/Pages 2 0 R>>", `<</Type/Pages/Count ${pages}/Kids[${kids}]>>`, ...Array.from({ length: pages }, () => "<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 100]>>")];
+	let text = "%PDF-1.4\n";
+	const offsets = objects.map((object, i) => {
+		const at = text.length;
+		text += `${i + 1} 0 obj${object}endobj\n`;
+		return `${String(at).padStart(10, "0")} 00000 n \n`;
+	});
+	return `${text}xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.join("")}trailer<</Size ${objects.length + 1}/Root 1 0 R>>\nstartxref\n${text.length}\n%%EOF`;
+}
+
 async function eventually(check: () => boolean | Promise<boolean>, what: string): Promise<void> {
 	const deadline = Date.now() + 10_000;
 	while (!(await check())) {
@@ -29,6 +41,8 @@ describe("Request and settings tabs", () => {
 	let url: string;
 	/* Requests to /slow never get an answer; each is resolved when its connection closes. */
 	const slowClosed: Promise<void>[] = [];
+	/* Each answer from /pdf has one page more than the last. */
+	let pdfsSent = 0;
 	const tabFor = (file: string): RequestTab | undefined => [...api.panels.requests].find((t) => t.file === file);
 	const shown = (tab: RequestTab) => tab.view.call("shownResponse");
 
@@ -37,6 +51,11 @@ describe("Request and settings tabs", () => {
 		server = createServer((req, res) => {
 			if (req.url === "/slow") {
 				slowClosed.push(new Promise((resolve) => res.on("close", resolve)));
+				return;
+			}
+			if (req.url === "/pdf") {
+				res.setHeader("content-type", "application/pdf");
+				res.end(pdf(++pdfsSent));
 				return;
 			}
 			res.setHeader("content-type", "application/json");
@@ -212,6 +231,26 @@ describe("Request and settings tabs", () => {
 
 		assert.ok(await tab.view.call("testClick", ".carbonwire-response-bar button.is-failed"));
 		await eventually(async () => (await tab.view.call("testText", ".carbonwire-test-results"))?.includes("$.items is empty") === true, "the results list the failed check");
+		assert.deepEqual(api.panels.problems, []);
+		await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
+	});
+
+	it("shows each PDF when the request is sent again, and when its tab is reopened", async () => {
+		api.panels.openDraft({ name: "Pdf", request: { http: { method: "GET", url: url.replace("/items", "/pdf") } } });
+		await eventually(() => [...api.panels.requests].some((t) => t.panel.title === "Pdf" && t.loads > 0), "the request has loaded");
+		const tab = [...api.panels.requests].find((t) => t.panel.title === "Pdf")!;
+		await eventually(() => tab.panel.active, "the request is focused");
+		const page = async (n: number) => (await tab.view.call("testText", `.carbonwire-pdf-page[data-drawn]:nth-child(${n}):last-child`)) !== undefined;
+		for (let n = 1; n <= 3; n++) {
+			await vscode.commands.executeCommand("carbonwire.sendRequest");
+			await eventually(() => page(n), `PDF ${n} is shown`);
+		}
+		const tabs = ".carbonwire-response-bar .carbonwire-tabs button";
+		for (let i = 0; i < 5; i++) {
+			assert.ok(await tab.view.call("testClick", `${tabs}:nth-of-type(2)`));
+			assert.ok(await tab.view.call("testClick", `${tabs}:nth-of-type(1)`));
+		}
+		await eventually(() => page(3), "the PDF is shown again");
 		assert.deepEqual(api.panels.problems, []);
 		await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
 	});

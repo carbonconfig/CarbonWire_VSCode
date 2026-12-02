@@ -80,7 +80,7 @@ const copyPdfWorker = {
 	setup(build) {
 		build.onEnd(() => {
 			mkdirSync("dist/webview", { recursive: true });
-			copyFileSync("node_modules/pdfjs-dist/build/pdf.worker.min.mjs", "dist/webview/pdf.worker.min.mjs");
+			copyFileSync("node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs", "dist/webview/pdf.worker.min.mjs");
 		});
 	},
 };
